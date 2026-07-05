@@ -29,7 +29,9 @@ async function userRegisterController(req, res) {
   const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
     expiresIn: "3d",
   });
+
   res.cookie("token", token);
+
   res.status(201).json({
     user: {
       _id: user._id,
@@ -40,21 +42,55 @@ async function userRegisterController(req, res) {
   });
 }
 
+/**
+ * - user Login controller
+ * - POST /api/auth/logins
+ */
 async function userLoginController(req, res) {
   const { email, password } = req.body;
 
-  const user = await userModel.findOne({
-    email: email,
-  });
+  console.log("Password", password);
+
+  const user = await userModel
+    .findOne({
+      email: email,
+    })
+    .select("+password");
+
+  console.log("User :", user);
+
+  console.log("User Password", user.password);
 
   if (!user) {
-    return res.status(404).json({
-      messsage: "User not found.",
-      status: "failed",
+    return res.status(401).json({
+      messsage: "Email of Password is Invalid",
     });
-  } else {
-    console.log("User found");
   }
+
+  const isValidPassword = await user.comparePassword(password);
+
+  console.log("isValidPassword", isValidPassword);
+
+  if (!isValidPassword) {
+    return res.status(401).json({
+      message: "Email or Password is INVALID",
+    });
+  }
+
+  const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+    expiresIn: "3d",
+  });
+
+  res.cookie("token", token);
+
+  res.status(200).json({
+    user: {
+      _id: user._id,
+      email: user.email,
+      name: user.name,
+    },
+    token,
+  });
 }
 
 module.exports = {

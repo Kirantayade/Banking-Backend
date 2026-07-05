@@ -32,14 +32,11 @@ const userSchema = new Schema(
 );
 
 userSchema.pre("save", async function () {
-  if (this.isModified("password")) {
+  if (!this.isModified("password")) {
     return;
   }
 
-  const has = await bcrypt.has(this.password, 10);
-  this.password = hash;
-
-  return;
+  this.password = await bcrypt.hash(this.password, 10);
 });
 
 userSchema.methods.comparePassword = async function (password) {
